@@ -1,0 +1,21 @@
+{
+  "name": "lr_hr_2024_pooled_fallback",
+  "seed": 42,
+  "test_size": 0.2,
+  "prediction_repeats": 5,
+  "label_column": "Label",
+  "label_mapping": {
+    "0": 0,
+    "1": 1
+  },
+  "drop_columns": [
+    "srcport",
+    "dstport",
+    "protocol"
+  ],
+  "files": [
+    {
+      "path": "data/raw/lr_hr_2024/dataset.csv"
+    }
+  ]
+}
