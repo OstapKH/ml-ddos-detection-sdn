@@ -12,3 +12,5 @@ results/**
 dist/
 build/
 docs/local_review.md
+data/raw/**/*.csv
+data/raw/**/*.parquet
