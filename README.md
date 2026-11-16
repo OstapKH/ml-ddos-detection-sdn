@@ -1,10 +1,56 @@
 # Machine Learning-Based DDoS Detection in SDN
 
-Compare **Logistic Regression, Decision Tree, Random Forest, and XGBoost** on shared training/test partitions. Evaluate attack precision, recall, F1-score, false-positive rate, training time, and prediction time.
+This porject compares **Logistic Regression, Decision Tree, Random Forest, and XGBoost** for detecting Distributed Denial of Service (DDoS) attacks in Software-Defined Networking (SDN) environments.
 
-Group 6 research project comparing four classifiers for offline DDoS detection. The original SDN dataset can be downloaded publicly. HLD-DDoSDN configurations are provided, but its official files currently require access. LR-HR DDoS 2024 is supported as an additional binary classification dataset; its public CSV lacks the annotations needed for separate high-rate and low-rate evaluation. See [dataset sources](docs/datasets.md).
+Group 6 research project evaluating four machine learning classifiers using network traffic datasets. The project focuses on attack detection performance, including precision, recall, F1-score, false-positive rate, ROC-AUC, training time, and prediction time.
 
-## Quick start
+## Datasets
+
+The project uses two datasets:
+
+- **DDoS-SDN (2020):** The first dataset, used for binary classification of network traffic into Benign and DDoS classes.
+- **DDoS-SDN-Tree-MultiClass (Mendeley):** The second dataset, which supports multi-class classification. It is also converted into a binary classification problem by grouping all attack classes into a single DDoS class, allowing comparison with the first dataset.
+
+### Dataset Download
+
+**Dataset 1 — DDoS-SDN (2020)**
+
+The original dataset can be downloaded using the provided script:
+
+```bash
+python scripts/download_data.py ddos_sdn
+```
+
+**Dataset 2 — DDoS-SDN-Tree-MultiClass (Mendeley)**
+
+This dataset must be downloaded manually because direct automated downloading through `urlopen` is currently blocked by Mendeley Data's anti-bot protections and authentication redirects.
+
+1. Open the [official Mendeley Data page](https://data.mendeley.com/datasets/8rngxmn7dz/1).
+2. Download the dataset archive.
+3. Extract the archive.
+4. Place the CSV file in the following directory:
+
+```text
+data/raw/ddos_sdn_tree_multiclass/
+```
+
+Make sure the CSV file is available locally before running the notebook or preprocessing and training pipelines.
+
+**Preprocessing note:** The columns `frame.time_epoch` and `interval_start` are excluded from the second dataset to avoid the models learning capture-time information instead of actual traffic characteristics.
+
+Further information about dataset sources and provenance is available in [dataset sources](docs/datasets.md).
+
+## Evaluation Approach
+
+The project includes three analyses:
+
+1. **Dataset 1 — Binary Classification:** Evaluation of the four classifiers on DDoS-SDN (2020).
+2. **Dataset 2 — Binary Classification:** Evaluation on DDoS-SDN-Tree-MultiClass after combining attack classes into a single DDoS category. This allows comparison with Dataset 1.
+3. **Dataset 2 — Multi-Class Classification:** A separate evaluation using the original class labels to distinguish the different traffic categories.
+
+Each dataset is preprocessed and divided into training and test partitions independently. The binary comparison therefore evaluates performance within each dataset; it does not represent cross-dataset training or generalization.
+
+## Quick Start
 
 Python 3.9–3.12 is recommended for these pinned dependencies. Run from the repository root:
 
@@ -16,68 +62,52 @@ python -m pip install -e '.[dev]'
 python -m pytest -q
 ```
 
-On macOS, if XGBoost reports a missing `libomp` library, install it with `brew install libomp` and retry. No controller, Mininet, or attack-generation tools are required.
+On macOS, if XGBoost reports a missing `libomp` library, install it with `brew install libomp` and retry.
 
-Download and run the original dataset:
+## Running the Notebook
 
-```bash
-python scripts/download_data.py ddos_sdn
-sdn-benchmark --config configs/ddos_sdn.json --output results/ddos_sdn_run1
+The main experimental analysis is available in:
+
+```text
+scripts/ddos_sdn_detection.ipynb
 ```
 
-The downloader refuses to replace existing data. If the dataset is already present locally, skip the download command. Each experiment also needs a new output directory.
+The notebook includes dataset inspection, preprocessing, model training, evaluation tables, and visualizations.
 
-Run the available fallback:
-
-```bash
-python scripts/download_data.py lr_hr_2024
-sdn-benchmark --config configs/lr_hr_2024.json --output results/lr_hr_run1
-```
-
-Test the full pipeline without any downloads:
-
-```bash
-python scripts/make_demo.py
-sdn-benchmark --config data/demo/config.json --output results/demo_run1
-```
-
-Demo data and reports are explicitly marked synthetic and must not be used as project findings.
-
-## Required HLD experiments
-
-After obtaining and checking the six official binary CSVs, place them under `data/raw/hld_ddosdn/` as described in [datasets.md](docs/datasets.md), then run:
-
-```bash
-sdn-benchmark --config configs/hld_high.json --output results/hld_high_run1
-sdn-benchmark --config configs/hld_low.json --output results/hld_low_run1
-```
-
-These are two independent experiments: each pools the three protocol scenarios at one rate, trains four models on the same split, and reports pooled and per-protocol test metrics. Protocol subsets reuse that rate's pooled fitted model. High-rate and low-rate training partitions are separate. No cross-dataset transfer is claimed.
+Make sure the datasets are available in the expected local paths before running the corresponding notebook cells.
 
 ## Outputs
 
-Each output directory contains:
+The notebook generates evaluation results and visualizations, including:
 
-- `report.md`: readable model comparison.
-- `metrics.csv`: required metrics, confusion counts, and full-batch timing.
-- `predictions.csv`: held-out labels and all four models' predictions.
-- `split.csv`: common train/test assignment with source files and CSV row positions.
-- `manifest.json`: configuration, input SHA-256 hashes, versions, feature names, model parameters, timing repeats, and fit warnings.
+- Confusion matrices.
+- Model performance comparisons.
+- False-positive rate plots.
+- ROC curves.
+- Feature importance plots.
+- Training and prediction time comparisons.
 
-Raw data and experiment outputs are excluded from version control. Dataset sources and references are listed in [datasets.md](docs/datasets.md).
+The binary analysis compares the two datasets using the same four classifiers. The multi-class analysis is performed separately on the original labels of the second dataset.
 
-## Research protocol
+## Research Protocol
 
-Use [methodology.md](docs/methodology.md) for the evaluation definitions and limitations. The initial settings are fixed baselines, not tuned models. A single split is suitable for checking the base; final conclusions should include multiple predeclared seeds and uncertainty estimates. High scores on emulated traffic do not establish generalization to new captures or real controller workloads.
+The initial model settings are fixed baselines, not tuned models. Each dataset is evaluated independently using its own training/test split.
+
+Results obtained from different datasets should be interpreted carefully because their feature sets, class distributions, and traffic characteristics may differ. High scores on these datasets do not necessarily establish generalization to unseen captures or real controller workloads.
+
+For further details about the evaluation methodology and its limitations, see [methodology.md](docs/methodology.md).
 
 ## Layout
 
 ```text
-configs/             Dataset-specific paths, labels, and excluded columns
-src/sdn_ddos/        Loading, preprocessing, classifiers, evaluation CLI
-scripts/             Public downloads and synthetic smoke data
-tests/               Metric, leakage, label, and integration checks
-docs/                Dataset provenance and experimental protocol
-data/raw/            Local datasets (ignored)
-results/             Local experiment outputs (ignored)
+configs/                 Dataset-specific paths, labels, and excluded columns
+src/sdn_ddos/            Loading, preprocessing, classifiers, evaluation CLI
+scripts/                 Download scripts and experimental notebook
+    ddos_sdn_detection.ipynb
+tests/                   Metric, leakage, label, and integration checks
+docs/                    Dataset provenance and experimental protocol
+data/raw/                Local datasets (ignored)
+results/                 Local experiment outputs (ignored)
 ```
+
+Raw datasets and generated experiment outputs should not be committed to version control unless explicitly required.

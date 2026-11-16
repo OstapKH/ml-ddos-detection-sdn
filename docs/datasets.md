@@ -12,39 +12,22 @@ python scripts/download_data.py ddos_sdn
 
 Expected CSV: `data/raw/ddos_sdn/dataset_sdn.csv`. Verified locally: 104,345 rows, 23 columns; target `label`, 0=benign and 1=attack. Headers include `pktcount`, `bytecount`, `dur`, `flows`, `Protocol`, and `pktrate`. The run manifest records the exact CSV checksum. This dataset's attack samples are not automatically assigned a high/low-rate label.
 
-## HLD-DDoSDN — required, access currently blocked
+## DDoS-SDN-Tree-MultiClass
 
-Primary sources: [author's dataset page](https://sites.google.com/view/hld-ddosdn-datasets/home) and [Bahashwan et al. (2024), PLOS ONE](https://doi.org/10.1371/journal.pone.0297548).
+Primary source: [Mendeley Data Dataset](https://data.mendeley.com/datasets/8rngxmn7dz/1) (Alhamamy & Albermany, 2024).
 
-The author describes 71 features plus a final class column. Binary exports use 1=normal and 0=malicious; multiclass exports use 0=normal, 1=ICMP, 2=TCP, 3=UDP. These conventions are different. The supplied configurations use binary mapping only and deliberately fail on unexpected values.
+This dataset focuses on advanced DDoS attack detection and categorization within Software-Defined Networking (SDN) landscapes, specifically tailored for Tree topology structures.
 
-All six links below were checked against the author's page. Standard Drive downloads and direct usercontent endpoints require sign-in, and access is restricted. Downloading these files requires permission from the dataset owner.
+Unlike binary datasets, it incorporates a refined multiclass schema that distinguishes not only between normal and malicious traffic but also evaluates the intensity of DDoS attacks by classifying them as "weak" or "strong". The labeling convention is structured as follows:
 
-| Scenario | Official file | Local binary CSV name |
-| --- | --- | --- |
-| High-rate ICMP | [Drive](https://drive.google.com/file/d/1AYo1X9pv0lHbMT7oIYaHNxEnzSYD4wY4/view) | `high_icmp.csv` |
-| Low-rate ICMP | [Drive](https://drive.google.com/file/d/1KEB8wLIDSFGBtd3GGfd26jUInrPQni06/view) | `low_icmp.csv` |
-| High-rate UDP | [Drive](https://drive.google.com/file/d/1tT8DoUriCV2sWRRNfFXjFue71cUdR4vi/view) | `high_udp.csv` |
-| Low-rate UDP | [Drive](https://drive.google.com/file/d/1jZzrKsU5J4RLEgtrM_aytycyWBEdGNs8/view) | `low_udp.csv` |
-| High-rate TCP | [Drive](https://drive.google.com/file/d/1Cc9SZEwfFQzmbg9LWS2hh9FUQk78Rm1s/view) | `high_tcp.csv` |
-| Low-rate TCP | [Drive](https://drive.google.com/file/d/1EAKDysdYaG6nOWZgskoO0O6NubjwtURx/view) | `low_tcp.csv` |
+0: Normal traffic
 
-Place files in `data/raw/hld_ddosdn/`. The config filenames are local conventions, not verified original archive member names. Confirm each file's provenance, scenario, label semantics, and normal traffic before running. Align feature headers across the three files at each rate. `__last__` selects the documented last class column; replace it with the verified column name once obtained. If only attack traffic is provided, obtain matching benign captures before using these configs.
+1: DDoS Attack Weak
 
-Searches of GitHub, Kaggle, Hugging Face, Zenodo, and web results did not identify a verified publicly downloadable HLD CSV mirror. The public HLD analysis repository found during discovery contains notebooks and links back to the restricted source, rather than raw data. A search result called “HLD-DDoSDN dataset samples distribution” is a paper table, not a substitute for flow-level training data.
+2: DDoS Attack Strong
 
-## Available fallback: LR-HR DDoS 2024
+The data collection is aligned with the operational characteristics of the Mininet emulator, encompassing detailed network behavior descriptors such as packet rates, sizes, types, flow quantities, and protocol specifics, highlighting 35 pivotal network vulnerabilities. Place the downloaded files in data/raw/ddos_sdn_tree/ and verify feature headers, column mappings, and label semantics before running configurations.
 
-Primary sources: [author's repository](https://github.com/Abdussalaam/LR-HR-DDoS-2024-Dataset-for-SDN-Based-Networks) and [Kaggle dataset](https://www.kaggle.com/datasets/abdussalamahmed/lr-hr-ddos-2024-dataset-for-sdn-based-networks).
+> **Note on data acquisition:** Direct automated downloading via script (`urlopen`) from Mendeley Data is currently blocked by platform-level anti-bot protections and authentication redirects. Therefore, the dataset archive must be downloaded manually from the [official Mendeley Data page](https://data.mendeley.com/datasets/8rngxmn7dz/1) and placed locally into `data/raw/ddos_sdn_tree_multiclass/` prior to running preprocessing or training pipelines.
 
-```bash
-python scripts/download_data.py lr_hr_2024
-```
-
-Public download verified without authentication. The downloaded archive contains one CSV with 113,407 rows and 25 columns, including `Label`: 42,899 normal (0), 70,508 malicious (1). The Kaggle metadata describes both high-rate and low-rate SDN traffic, and identifies GNU Free Documentation License 1.3. Its narrative sample counts differ from the actual file; report the observed counts and saved checksum.
-
-**The CSV has no separate attack-rate, scenario, or attack-type label.** Therefore `configs/lr_hr_2024.json` evaluates pooled binary detection only. Numeric `protocol` is excluded by default, as are port identifiers. Do not use `protocol` to infer attack rates or assume it provides validated TCP-SYN/UDP/ICMP attack categories.
-
-This is a practical dataset for continuing model development, but it is not HLD-DDoSDN and cannot satisfy the requested rate-by-rate comparison without additional metadata. A substitution requires agreement with the teacher; the required HLD configs remain available independently.
-
-Suggested discussion with the teacher: the six official HLD files require access; either provide accessible HLD files or approve a replacement with explicit high/low-rate scenario annotations. LR-HR's public binary file alone supports only a pooled comparison.
+Expected CSV: `data/raw/ddos_sdn_tree_multiclass/DDoS_SDN_Tree_MultiClass.csv`.
