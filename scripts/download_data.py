@@ -17,11 +17,11 @@ SOURCES = {
         "member": "dataset_sdn.csv",
         "destination": "data/raw/ddos_sdn/dataset_sdn.csv",
     },
-    "lr_hr_2024": {
-        "url": "https://www.kaggle.com/api/v1/datasets/download/abdussalamahmed/lr-hr-ddos-2024-dataset-for-sdn-based-networks",
-        "member": "LR-HR DDoS 2024 Dataset for SDN-Based Networks.csv",
-        "destination": "data/raw/lr_hr_2024/dataset.csv",
-    },
+    "ddos_sdn_tree_multiclass": {
+        "url": "https://data.mendeley.com/public-files/datasets/8rngxmn7dz/files/10a05f1c-1722-42ea-a269-db57f3ffa6db/file_downloaded",
+        "member": "DDoS_sdn_tree_multiclass.csv",
+        "destination": "data/raw/ddos_sdn_tree_multiclass/DDoS_sdn_tree_multiclass.csv"
+    }
 }
 
 
