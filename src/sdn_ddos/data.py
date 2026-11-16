@@ -17,6 +17,7 @@ def sha256(path):
 
 def load_dataset(config, root):
     frames, targets, metadata, sources = [], [], [], []
+    dropped = set()
     expected = None
     mapping = {str(k).strip(): int(v) for k, v in config["label_mapping"].items()}
     if set(mapping.values()) != {0, 1}:
@@ -38,7 +39,9 @@ def load_dataset(config, root):
         y = raw.map(mapping)
         if y.isna().any():
             raise ValueError(f"Unknown/missing labels in {path}: {raw[y.isna()].unique().tolist()}")
-        frame = frame.drop(columns=config.get("drop_columns", []), errors="ignore")
+        configured = config.get("drop_columns", [])
+        dropped.update(column for column in configured if column in frame.columns)
+        frame = frame.drop(columns=configured, errors="ignore")
         # Never learn export row indices. Other identifiers are configured explicitly.
         frame = frame.loc[:, ~frame.columns.str.match(r"^Unnamed:")]
         if frame.empty:
@@ -61,11 +64,29 @@ def load_dataset(config, root):
     meta = pd.concat(metadata, ignore_index=True)
     # Identical feature vectors must never appear on both sides of the split.
     fingerprints = pd.util.hash_pandas_object(X, index=False)
-    if pd.DataFrame({"hash": fingerprints, "label": y}).groupby("hash").label.nunique().gt(1).any():
-        raise ValueError("Identical feature vectors have conflicting labels; inspect the source data")
+    labels_per_vector = pd.DataFrame({"hash": fingerprints, "label": y}).groupby("hash").label.nunique()
+    conflicting = labels_per_vector[labels_per_vector > 1].index
+    conflict_rows = 0
+    if len(conflicting):
+        policy = config.get("on_conflict", "error")
+        if policy == "error":
+            raise ValueError(
+                f"{len(conflicting)} identical feature vectors have conflicting labels; inspect the "
+                'source data or set "on_conflict": "drop" to remove them and report the count'
+            )
+        if policy != "drop":
+            raise ValueError(f"Unknown on_conflict policy {policy!r}; use 'error' or 'drop'")
+        bad = fingerprints.isin(conflicting)
+        conflict_rows = int(bad.sum())
+        X, y, meta, fingerprints = (obj.loc[~bad].reset_index(drop=True) for obj in (X, y, meta, fingerprints))
     keep = ~fingerprints.duplicated()
     removed = int((~keep).sum())
     X, y, meta = (obj.loc[keep].reset_index(drop=True) for obj in (X, y, meta))
     if set(y.unique()) != {0, 1}:
         raise ValueError("Both normal and attack traffic are required")
-    return X, y, meta, {"sources": sources, "duplicates_removed": removed}
+    return X, y, meta, {
+        "sources": sources, "duplicates_removed": removed,
+        "conflicting_vectors": int(len(conflicting)), "conflicting_rows_removed": conflict_rows,
+        "columns_dropped": sorted(dropped), "rows_used": len(y),
+        "class_counts": {"benign": int((y == 0).sum()), "attack": int((y == 1).sum())},
+    }

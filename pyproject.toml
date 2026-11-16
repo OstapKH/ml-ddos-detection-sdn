@@ -17,6 +17,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest==8.3.5"]
+plots = ["matplotlib>=3.7"]
 
 [project.scripts]
 sdn-benchmark = "sdn_ddos.benchmark:main"
