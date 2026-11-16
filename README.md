@@ -1,6 +1,6 @@
 # Machine Learning-Based DDoS Detection in SDN
 
-This porject compares **Logistic Regression, Decision Tree, Random Forest, and XGBoost** for detecting Distributed Denial of Service (DDoS) attacks in Software-Defined Networking (SDN) environments.
+This project compares **Logistic Regression, Decision Tree, Random Forest, and XGBoost** for detecting Distributed Denial of Service (DDoS) attacks in Software-Defined Networking (SDN) environments.
 
 Group 6 research project evaluating four machine learning classifiers using network traffic datasets. The project focuses on attack detection performance, including precision, recall, F1-score, false-positive rate, ROC-AUC, training time, and prediction time.
 
@@ -63,6 +63,27 @@ python -m pytest -q
 ```
 
 On macOS, if XGBoost reports a missing `libomp` library, install it with `brew install libomp` and retry.
+
+## Running the Benchmark (both datasets)
+
+Each dataset has a config in `configs/`. One command trains and evaluates the four models on a shared 80/20 split:
+
+```bash
+sdn-benchmark --config configs/ddos_sdn.json      --output results/d1
+sdn-benchmark --config configs/ddos_sdn_tree.json --output results/d2
+```
+
+`configs/ddos_sdn_tree.json` maps Normal (0) to benign and Weak (1) / Strong (2) DDoS to attack, drops the time columns requested by the supervisor and the host/switch identifier columns (as `configs/ddos_sdn.json` does for dataset 1), and removes rows whose identical features appear with conflicting labels (the count is saved in `manifest.json`).
+
+Draw the comparison figures (needs `pip install -e '.[plots]'`):
+
+```bash
+python scripts/make_figures.py --out figures \
+    --run "DDoS-SDN (2020)=results/d1" \
+    --run "DDoS-SDN-Tree-MultiClass=results/d2"
+```
+
+This writes `figures/f1.png`, `figures/fpr.png` and `figures/timing.png`.
 
 ## Running the Notebook
 
