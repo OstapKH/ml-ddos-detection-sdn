@@ -34,68 +34,45 @@ This dataset must be downloaded manually because direct automated downloading th
 data/raw/ddos_sdn_tree_multiclass/
 ```
 
-Make sure the CSV file is available locally before running the notebook or preprocessing and training pipelines.
+Make sure both CSV files are available locally before running the notebook.
 
 **Preprocessing note:** The columns `frame.time_epoch` and `interval_start` are excluded from the second dataset to avoid the models learning capture-time information instead of actual traffic characteristics.
 
-Further information about dataset sources and provenance is available in [dataset sources](docs/datasets.md).
-
 ## Evaluation Approach
 
-The project includes three analyses:
+The notebook contains four analyses:
 
 1. **Dataset 1 — Binary Classification:** Evaluation of the four classifiers on DDoS-SDN (2020).
 2. **Dataset 2 — Binary Classification:** Evaluation on DDoS-SDN-Tree-MultiClass after combining attack classes into a single DDoS category. This allows comparison with Dataset 1.
 3. **Dataset 2 — Multi-Class Classification:** A separate evaluation using the original class labels to distinguish the different traffic categories.
+4. **Cross-dataset test:** Each model is trained on one dataset and tested on the other, using the 7 flow features that both datasets share and measure on the same scale.
 
-Each dataset is preprocessed and divided into training and test partitions independently. The binary comparison therefore evaluates performance within each dataset; it does not represent cross-dataset training or generalization.
+In analyses 1–3, each dataset is preprocessed and divided into training and test partitions independently. Analysis 4 uses the same models and settings, but tests whether a model trained on one dataset still works on the other.
 
-## Quick Start
+## Setup
 
-Python 3.9–3.12 is recommended for these pinned dependencies. Run from the repository root:
+Python 3.9–3.12 is recommended. Run from the repository root:
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
+python -m venv .venv
+# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install -e '.[dev]'
-python -m pytest -q
+python -m pip install -r requirements.txt
 ```
 
 On macOS, if XGBoost reports a missing `libomp` library, install it with `brew install libomp` and retry.
 
-## Running the Benchmark (both datasets)
-
-Each dataset has a config in `configs/`. One command trains and evaluates the four models on a shared 80/20 split:
-
-```bash
-sdn-benchmark --config configs/ddos_sdn.json      --output results/d1
-sdn-benchmark --config configs/ddos_sdn_tree.json --output results/d2
-```
-
-`configs/ddos_sdn_tree.json` maps Normal (0) to benign and Weak (1) / Strong (2) DDoS to attack, drops the time columns requested by the supervisor and the host/switch identifier columns (as `configs/ddos_sdn.json` does for dataset 1), and removes rows whose identical features appear with conflicting labels (the count is saved in `manifest.json`).
-
-Draw the comparison figures (needs `pip install -e '.[plots]'`):
-
-```bash
-python scripts/make_figures.py --out figures \
-    --run "DDoS-SDN (2020)=results/d1" \
-    --run "DDoS-SDN-Tree-MultiClass=results/d2"
-```
-
-This writes `figures/f1.png`, `figures/fpr.png` and `figures/timing.png`.
-
 ## Running the Notebook
 
-The main experimental analysis is available in:
+The full analysis is in:
 
 ```text
 scripts/ddos_sdn_detection.ipynb
 ```
 
-The notebook includes dataset inspection, preprocessing, model training, evaluation tables, and visualizations.
+Open the notebook from the `scripts/` folder and run all cells. The first code cell switches the working directory to the repository root, so the datasets are read from `data/raw/`.
 
-Make sure the datasets are available in the expected local paths before running the corresponding notebook cells.
+The notebook includes dataset inspection, preprocessing, model training, evaluation tables, visualizations, and the cross-dataset test (Section 5).
 
 ## Outputs
 
@@ -107,28 +84,25 @@ The notebook generates evaluation results and visualizations, including:
 - ROC curves.
 - Feature importance plots.
 - Training and prediction time comparisons.
+- Cross-dataset F1-scores and false-positive rates.
 
-The binary analysis compares the two datasets using the same four classifiers. The multi-class analysis is performed separately on the original labels of the second dataset.
+The figures are also saved as PNG files in the `images/` folder.
 
 ## Research Protocol
 
-The initial model settings are fixed baselines, not tuned models. Each dataset is evaluated independently using its own training/test split.
+The model settings are fixed baselines, not tuned models, with random seed 42. The reported results were produced with scikit-learn 1.6.1 and XGBoost 2.1.4 (pinned in `requirements.txt`); other versions can change some scores slightly.
 
-Results obtained from different datasets should be interpreted carefully because their feature sets, class distributions, and traffic characteristics may differ. High scores on these datasets do not necessarily establish generalization to unseen captures or real controller workloads.
-
-For further details about the evaluation methodology and its limitations, see [methodology.md](docs/methodology.md).
+Results obtained from different datasets should be interpreted carefully because their feature sets, class distributions, and traffic characteristics differ. High scores on these datasets do not necessarily establish generalization to unseen captures or real controller workloads; the cross-dataset test in Section 5 of the notebook shows how much performance drops on another dataset.
 
 ## Layout
 
 ```text
-configs/                 Dataset-specific paths, labels, and excluded columns
-src/sdn_ddos/            Loading, preprocessing, classifiers, evaluation CLI
-scripts/                 Download scripts and experimental notebook
-    ddos_sdn_detection.ipynb
-tests/                   Metric, leakage, label, and integration checks
-docs/                    Dataset provenance and experimental protocol
-data/raw/                Local datasets (ignored)
-results/                 Local experiment outputs (ignored)
+scripts/
+    ddos_sdn_detection.ipynb   Experimental notebook (all analyses)
+    download_data.py           Download script for Dataset 1
+data/raw/                      Local datasets (ignored)
+images/                        Figures saved by the notebook
+requirements.txt               Python dependencies
 ```
 
-Raw datasets and generated experiment outputs should not be committed to version control unless explicitly required.
+Raw datasets should not be committed to version control.
